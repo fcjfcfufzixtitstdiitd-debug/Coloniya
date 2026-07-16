@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+ <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<title>Колония</title>
+<link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogItCa0L7Qu9C+0L3QuNGPIiwKICAic2hvcnRfbmFtZSI6ICLQmtC+0LvQvtC90LjRjyIsCiAgInN0YXJ0X3VybCI6ICIuLyIsCiAgImRpc3BsYXkiOiAiZnVsbHNjcmVlbiIsCiAgIm9yaWVudGF0aW9uIjogInBvcnRyYWl0IiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMDMwNTA4IiwKICAiaWNvbnMiOiBbewogICAgInNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWwsPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJz48dGV4dCB5PSc4MCcgZm9udC1zaXplPSc4MCc+8J+akDwvdGV4dD48L3N2Zz4iLAogICAgInNpemVzIjogIjE5MngxOTIiLAogICAgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKICB9XQp9">
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register("data:application/javascript,"+encodeURIComponent(
+    "self.addEventListener('install',function(e){self.skipWaiting();});"+
+    "self.addEventListener('activate',function(e){e.waitUntil(clients.claim());});"+
+    "self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).catch(function(){return new Response('',{status:200,statusText:'OK'});}));});"
+  ));
+}
+</script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;font-family:'Segoe UI',Arial,sans-serif;}
+        body{background:radial-gradient(ellipse at bottom,#0d1b2a 0%,#03050a 100%);display:flex;justify-content:center;align-items:center;height:100vh;overflow:hidden;touch-action:manipulation;}
+        .game-container{width:100%;height:100vh;display:flex;flex-direction:column;padding:16px 14px;position:relative;z-index:1;}
+        .header{text-align:center;padding:14px;margin-bottom:8px;background:rgba(255,255,255,0.05);border-radius:16px;border:1px solid rgba(255,255,255,0.1);}
+        .title{font-size:24px;font-weight:800;letter-spacing:3px;background:linear-gradient(135deg,#60a5fa,#a78bfa,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .subtitle{color:#94a3b8;font-size:11px;letter-spacing:2px;margin-top:4px;}
+        .resources{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;}
+        .res-box{flex:1;min-width:75px;text-align:center;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);}
+        .res-label{color:#94a3b8;font-size:9px;letter-spacing:1px;text-transform:uppercase;}
+        .res-value{font-size:26px;font-weight:700;}
+        .c-en{color:#60a5fa;text-shadow:0 0 15px rgba(96,165,250,0.5);}.c-dk{color:#c084fc;text-shadow:0 0 15px rgba(192,132,252,0.5);}.c-gl{color:#fbbf24;text-shadow:0 0 15px rgba(251,191,36,0.5);}.c-dn{color:#f472b6;text-shadow:0 0 15px rgba(244,114,182,0.5);}.c-sh{color:#a78bfa;text-shadow:0 0 15px rgba(167,139,250,0.5);}.c-du{color:#34d399;text-shadow:0 0 15px rgba(52,211,153,0.5);}
+        .locations{display:flex;gap:6px;margin:8px 0;}
+        .loc-btn{flex:1;padding:12px 6px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;transition:0.3s;}
+        .loc-btn.active{background:rgba(96,165,250,0.2);color:#60a5fa;border-color:rgba(96,165,250,0.4);box-shadow:0 0 25px rgba(96,165,250,0.2);}
+        .loc-btn.locked{opacity:0.3;pointer-events:none;}
+        .clickable-area{position:relative;margin:10px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+        .visual-3d{width:150px;height:150px;border-radius:50%;transition:transform 0.2s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.3s;display:flex;align-items:center;justify-content:center;font-size:65px;box-shadow:0 0 70px rgba(96,165,250,0.4);border:3px solid rgba(255,255,255,0.15);}
+        .clickable-area:active .visual-3d{transform:scale(0.85);box-shadow:0 0 120px rgba(96,165,250,0.8);}
+        .skin-default{background:radial-gradient(circle at 30% 25%,#3b82f6,#0a1625);}
+        .skin-neon{background:radial-gradient(circle at 30% 25%,#f472b6,#1a0a2e);animation:neonPulse 2s infinite;}
+        .skin-gold{background:radial-gradient(circle at 30% 25%,#f59e0b,#3a2a0a);animation:goldShine 1.5s infinite;}
+        .skin-cosmic{background:radial-gradient(circle at 30% 25%,#8b5cf6,#0a0a2e);}
+        .skin-fire{background:radial-gradient(circle at 30% 25%,#ef4444,#1a0505);animation:fireGlow 0.8s infinite alternate;}
+        .skin-ice{background:radial-gradient(circle at 30% 25%,#06b6d4,#021a24);animation:iceFloat 2s infinite ease-in-out;}
+        .skin-void{background:radial-gradient(circle at 30% 25%,#1a1a2e,#000);animation:voidPulse 3s infinite;}
+        .skin-rainbow{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);animation:rainbowSpin 4s infinite linear;}
+        .skin-galaxy{background:radial-gradient(circle at 30% 25%,#e0c3fc,#8ec5fc,#0a1625);animation:galaxyFlow 3s infinite ease-in-out;}
+        @keyframes neonPulse{0%,100%{box-shadow:0 0 70px rgba(244,114,182,0.4)}50%{box-shadow:0 0 120px rgba(244,114,182,0.7)}}
+        @keyframes goldShine{0%,100%{box-shadow:0 0 70px rgba(245,158,11,0.4)}50%{box-shadow:0 0 120px rgba(245,158,11,0.8)}}
+        @keyframes fireGlow{0%{box-shadow:0 0 70px rgba(239,68,68,0.5)}100%{box-shadow:0 0 120px rgba(239,68,68,0.9)}}
+        @keyframes iceFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+        @keyframes voidPulse{0%,100%{box-shadow:0 0 70px rgba(100,0,200,0.4)}50%{box-shadow:0 0 120px rgba(150,0,255,0.8)}}
+        @keyframes rainbowSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+        @keyframes galaxyFlow{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+        .ripple{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,0.4);animation:rippleOut 0.6s ease-out forwards;pointer-events:none;z-index:5;}
+        @keyframes rippleOut{0%{width:20px;height:20px;opacity:1;transform:translate(-50%,-50%) scale(0)}100%{width:200px;height:200px;opacity:0;transform:translate(-50%,-50%) scale(1)}}
+        .float-number{position:absolute;font-weight:700;font-size:28px;pointer-events:none;z-index:10;animation:floatUp 0.9s ease-out forwards;}
+        @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(0.5)}30%{transform:translateY(-30px) scale(1.2)}100%{opacity:0;transform:translateY(-90px) scale(1)}}
+        .event-bar{width:100%;padding:12px 16px;border-radius:12px;font-size:12px;text-align:center;margin:6px 0;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#cbd5e1;min-height:40px;display:flex;align-items:center;justify-content:center;transition:0.3s;}
+        .tabs{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;}
+        .tab{flex:1;min-width:55px;padding:12px 3px;text-align:center;font-size:10px;font-weight:600;cursor:pointer;border-radius:10px 10px 0 0;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:#64748b;transition:0.3s;}
+        .tab.active{background:rgba(96,165,250,0.2);color:#60a5fa;border-bottom:3px solid #60a5fa;}
+        .panel{width:100%;flex:1;overflow-y:auto;padding:14px;display:none;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:0 0 12px 12px;}
+        .panel.active{display:block;}
+        .btn{width:100%;padding:14px 16px;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;transition:0.3s;}
+        .btn:active{background:rgba(96,165,250,0.25);border-color:rgba(96,165,250,0.5);transform:scale(0.97);}
+        .btn:disabled{opacity:0.35;pointer-events:none;}
+        .btn-name{font-weight:700;color:#f1f5f9;font-size:15px;}
+        .btn-desc{font-size:11px;color:#94a3b8;display:block;}
+        .btn-cost{font-weight:700;font-size:15px;}
+        .cst-en{color:#60a5fa;}.cst-dk{color:#c084fc;}.cst-gl{color:#fbbf24;}.cst-dn{color:#f472b6;}.cst-sh{color:#a78bfa;}.cst-du{color:#34d399;}
+        .bp-card{background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);border-radius:14px;padding:14px;margin-bottom:10px;}
+        .bp-tier{color:#fbbf24;font-weight:700;font-size:14px;margin-bottom:6px;}
+        .bp-progress{width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:5px;margin:6px 0;overflow:hidden;}
+        .bp-fill{height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:5px;transition:width 0.3s;}
+        .boss-card{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:14px;padding:14px;margin-bottom:10px;}
+        .boss-name{color:#fca5a5;font-weight:700;font-size:16px;margin-bottom:8px;}
+        .boss-bar{width:100%;height:12px;background:rgba(255,255,255,0.1);border-radius:6px;margin:8px 0;overflow:hidden;}
+        .boss-hp{height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);border-radius:6px;transition:width 0.3s;}
+        .reset-link{color:#64748b;font-size:10px;text-align:center;margin-top:6px;cursor:pointer;}
+        .section-title{color:#fbbf24;font-weight:700;font-size:14px;margin-bottom:8px;}
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header"><div class="title">▸ КОЛОНИЯ ◂</div><div class="subtitle" id="sub">Глава 1: Пробуждение</div></div>
+    <div class="resources" id="resBar">
+        <div class="res-box"><div class="res-label">Энергон</div><div class="res-value c-en" id="ed">0</div></div>
+        <div class="res-box" id="drb" style="display:none"><div class="res-label">Тёмная</div><div class="res-value c-dk" id="dd">0</div></div>
+        <div class="res-box" id="grb" style="display:none"><div class="res-label">Слава</div><div class="res-value c-gl" id="gd">0</div></div>
+        <div class="res-box" id="srb" style="display:none"><div class="res-label">Осколки</div><div class="res-value c-sh" id="srd">0</div></div>
+        <div class="res-box" id="dur" style="display:none"><div class="res-label">Пыль</div><div class="res-value c-du" id="dud">0</div></div>
+        <div class="res-box"><div class="res-label">Астрал</div><div class="res-value c-dn" id="dod">0</div></div>
+    </div>
+    <div class="locations" id="ltabs">
+        <div class="loc-btn active" data-loc="planet">🪐 Планета</div>
+        <div class="loc-btn locked" data-loc="moon" id="mt">🌑 Спутник</div>
+        <div class="loc-btn locked" data-loc="star" id="st">⭐ Звезда</div>
+        <div class="loc-btn locked" data-loc="wormhole" id="wt">🌀 Нора</div>
+        <div class="loc-btn locked" data-loc="nexus" id="nt">💠 Нексус</div>
+    </div>
+    <div class="clickable-area" id="ca"><div class="visual-3d skin-default" id="vis">🪐</div></div>
+    <div class="event-bar" id="eb">▸ Системы онлайн. Жми на планету!</div>
+    <div class="tabs" id="mtabs">
+        <div class="tab active" data-tab="upgrades">УЛУЧ</div>
+        <div class="tab" data-tab="glory">СЛАВА</div>
+        <div class="tab" data-tab="shard">ОСКОЛ</div>
+        <div class="tab" data-tab="dust">ПЫЛЬ</div>
+        <div class="tab" data-tab="dark">РИТУАЛ</div>
+        <div class="tab" data-tab="boss">БОССЫ</div>
+        <div class="tab" data-tab="battlepass">БП</div>
+        <div class="tab" data-tab="donate">МАГАЗ</div>
+        <div class="tab" data-tab="skins">СКИНЫ</div>
+    </div>
+    <div class="panel active" id="panelUpgrades"></div>
+    <div class="panel" id="panelGlory"></div>
+    <div class="panel" id="panelShard"></div>
+    <div class="panel" id="panelDust"></div>
+    <div class="panel" id="panelDark"></div>
+    <div class="panel" id="panelBoss"></div>
+    <div class="panel" id="panelBattlepass"></div>
+    <div class="panel" id="panelDonate"></div>
+    <div class="panel" id="panelSkins"></div>
+    <div class="reset-link" id="rb">[ сброс ]</div>
+</div>
+<script>
+var ac=null;
+function ia(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();}
+function pt(f,ty,d,v,de){ty=ty||'sine';d=d||0.1;v=v||0.03;de=de||0;if(!ac)return;var o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,ac.currentTime+de);g.gain.setValueAtTime(v,ac.currentTime+de);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+de+d);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+de);o.stop(ac.currentTime+de+d);}
+function sc(){pt(800,'sine',0.08,0.025);pt(1000,'sine',0.06,0.02,0.04);if(navigator.vibrate)navigator.vibrate(5);}
+function sb(){pt(1200,'sine',0.1,0.035);pt(1500,'sine',0.08,0.025,0.06);if(navigator.vibrate)navigator.vibrate(10);}
+function sk(){pt(500,'triangle',0.2,0.05);pt(1000,'triangle',0.15,0.04,0.1);if(navigator.vibrate)navigator.vibrate([8,15,8]);}
+var en=0,dm=0,gl=0,dn=0,sh=0,du=0,th=0,tc=0,ub=0,es=0;
+var dr=0,pa=0,di=0,stor=0,la=0,sd=0,td=0,qc=0,wg=0,nc=0;
+var gul={gl1:0,gl2:0,gl3:0,gl4:0,gl5:0},sul={sh1:0,sh2:0,sh3:0,sh4:0,sh5:0},dul={du1:0,du2:0,du3:0,du4:0,du5:0};
+var sm=1,cc=0,cm=2;
+var mu=false,st2=false,wu=false,nu=false,cl='planet';
+var pi=0,et=50,ea=false,ach={},re=0,be=0;
+var drk={r1:0,r2:0,r3:0,r4:0,r5:0};
+var ga=false,bm=1,bt=0;
+var combo=0,ctimer=0,mcombo=0;
+var csk='default',osk=['default'];
+var dg=false,dl=1,dghp=100,dgmx=100;
+var auto=false,at=0;
+var bossUpg={bs1:0,bs2:0,bs3:0,bs4:0,bs5:0};
+var bpLevel=0,bpXP=0,bpPremium=false;
+var YW='4100119575869645',DS='colony2025super';
+var ed=document.getElementById('ed'),dd=document.getElementById('dd'),gd=document.getElementById('gd');
+var dod=document.getElementById('dod'),srd=document.getElementById('srd'),dud=document.getElementById('dud');
+var drb=document.getElementById('drb'),grb=document.getElementById('grb'),srb=document.getElementById('srb'),dur=document.getElementById('dur');
+var sub=document.getElementById('sub'),ca=document.getElementById('ca'),vis=document.getElementById('vis'),eb=document.getElementById('eb');
+var pu=document.getElementById('panelUpgrades'),pgl=document.getElementById('panelGlory');
+var psh=document.getElementById('panelShard'),pdu=document.getElementById('panelDust');
+var pda=document.getElementById('panelDark'),pbo=document.getElementById('panelBoss');
+var pbp=document.getElementById('panelBattlepass'),pdo=document.getElementById('panelDonate'),psk=document.getElementById('panelSkins');
+var mt=document.getElementById('mt'),st=document.getElementById('st'),wt=document.getElementById('wt'),nt=document.getElementById('nt');
+function ripple(e){
+    var r=ca.getBoundingClientRect();
+    var el=document.createElement('div');el.className='ripple';
+    el.style.left=(e.clientX-r.left)+'px';el.style.top=(e.clientY-r.top)+'px';
+    ca.appendChild(el);setTimeout(function(){el.remove();},600);
+}
+function sf(e,t,cls){
+    var el=document.createElement('div');el.className='float-number';
+    el.textContent=t;var r=ca.getBoundingClientRect();
+    el.style.left=(e.clientX-r.left-20)+'px';el.style.top=(e.clientY-r.top-20)+'px';
+    el.style.color=cls==='ce'?'#60a5fa':cls==='cd'?'#c084fc':cls==='cg'?'#fbbf24':'#f59e0b';
+    el.style.textShadow='0 0 15px '+el.style.color;ca.appendChild(el);
+    setTimeout(function(){el.remove();},900);
+}
+var evs=[
+    {n:'☀ Солнечная вспышка',f:function(){var b=Math.floor(15+en*0.05);en+=b;th+=b;return'+'+b+' ⚡';},w:25},
+    {n:'☄ Метеорит',f:function(){var l=Math.floor(en*(sd>0?0.04:0.12));en=Math.max(0,en-l);return sd>0?'-'+l+' (щит)':'-'+l+' ⚡';},w:20},
+    {n:'📡 Сигнал',f:function(){return'Тишина...';},w:20},
+    {n:'🔮 Аномалия',f:function(){if(mu){var d=0.3+Math.random()*1.5;dm+=d;return'+'+d.toFixed(1)+' ◆';}return'Слишком далеко...';},w:10,rq:function(){return mu;}},
+    {n:'✨ Звёздный бриз',f:function(){if(st2){var g=0.1+Math.random()*0.8;gl+=g;return'+'+g.toFixed(1)+' ★';}return'Пусто...';},w:8,rq:function(){return st2;}},
+    {n:'🤖 Торговец',f:function(){var b=Math.floor(30+en*0.08);en+=b;th+=b;return'+'+b+' ⚡';},w:12},
+    {n:'💎 Астральный дождь',f:function(){var d=1+Math.floor(Math.random()*2);dn+=d;return'+'+d+' 💎';},w:5},
+];
+function te(){
+    if(ea)return;ea=true;ia();
+    var av=[];for(var i=0;i<evs.length;i++){if(!evs[i].rq||evs[i].rq())av.push(evs[i]);}
+    var tw=0;for(var i=0;i<av.length;i++)tw+=av[i].w;
+    var r=Math.random()*tw,ch=av[0];
+    for(var i=0;i<av.length;i++){r-=av[i].w;if(r<=0){ch=av[i];break;}}
+    var res=ch.f();es++;
+    eb.textContent=ch.n+': '+res;eb.style.borderColor='rgba(251,191,36,0.4)';eb.style.color='#fbbf24';
+    setTimeout(function(){ea=false;eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},4000);
+}
+function sga(){
+    if(ga)return;ga=true;
+    var a=document.createElement('div');a.style.cssText='position:absolute;font-size:32px;z-index:15;animation:flyAcross 3s linear forwards;cursor:pointer;pointer-events:auto;';a.textContent='💎';
+    a.style.top=(10+Math.random()*60)+'%';ca.appendChild(a);
+    a.onclick=function(e){e.stopPropagation();a.remove();ga=false;
+        var bonus=Math.floor(300+en*0.3);en+=bonus;th+=bonus;dm+=3;gl+=1;dn+=3;
+        ach._gc=true;eb.textContent='💎 ЗОЛОТОЙ АСТЕРОИД! +'+bonus+' ⚡';eb.style.borderColor='rgba(251,191,36,0.4)';eb.style.color='#fbbf24';
+        setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},3000);ui();};
+    setTimeout(function(){if(ga){a.remove();ga=false;}},4000);
+}
+var bss=[
+    {lv:1,n:'Страж руин',hp:500,f:function(){en+=1000;dm+=3;ach._bk=(ach._bk||0)+1;}},
+    {lv:2,n:'Теневой дракон',hp:2000,f:function(){en+=4000;sh+=5;ach._bk=(ach._bk||0)+1;}},
+    {lv:3,n:'Звёздный голем',hp:10000,f:function(){en+=15000;gl+=10;ach._bk=(ach._bk||0)+1;}},
+    {lv:4,n:'Владыка бездны',hp:40000,f:function(){en+=50000;du+=15;ach._bk=(ach._bk||0)+1;}},
+    {lv:5,n:'Архитектор',hp:200000,f:function(){en+=250000;dm+=50;gl+=25;ach._bk=(ach._bk||0)+1;}},
+];
+function sdg(lv){if(dg)return;var bs=bss[lv-1];if(!bs)return;var cst=lv*1000;if(en<cst)return;en-=cst;dg=true;dl=lv;dghp=bs.hp;dgmx=bs.hp;eb.textContent='⚔️ БОСС '+lv+': '+bs.n+'!';eb.style.borderColor='rgba(239,68,68,0.4)';eb.style.color='#ef4444';rbo();ui();}
+function ab(){
+    if(!dg)return;var dmg=Math.floor(15+en*0.003+tc*0.03+dr*1+di*3+qc*8);
+    dmg=Math.floor(dmg*(1+bossUpg['bs'+dl]*0.3));dghp-=dmg;
+    if(dghp<=0){dghp=0;dg=false;var bs=bss[dl-1];bs.f();addBPXP(50*dl);eb.textContent='🏆 БОСС ПОВЕРЖЕН!';eb.style.borderColor='rgba(34,197,94,0.4)';eb.style.color='#22c55e';
+    setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},3000);}rbo();ui();}
+function rbo(){
+    var h='<div class="section-title">⚔️ Подземелья</div>';
+    if(dg){var bs=bss[dl-1];var pct=dghp/dgmx*100;
+        h+='<div class="boss-card"><div class="boss-name">'+bs.n+' (ур.'+dl+')</div>';
+        h+='<div class="boss-bar"><div class="boss-hp" style="width:'+pct+'%"></div></div>';
+        h+='<div style="color:#fca5a5;font-size:12px;">HP: '+Math.floor(dghp)+' / '+dgmx+'</div>';
+        h+='<button class="btn" onclick="ab()" style="margin-top:8px;"><span class="btn-name">⚔️ АТАКОВАТЬ</span></button></div>';}
+    else{for(var i=0;i<bss.length;i++){var b=bss[i],cst=b.lv*1000;
+        h+='<div class="boss-card"><div class="boss-name">'+b.n+' (ур.'+b.lv+')</div><div style="color:#94a3b8;font-size:11px;">HP: '+b.hp+'</div>';
+        h+='<button class="btn" '+(en>=cst?'':'disabled')+' onclick="sdg('+b.lv+')" style="margin-top:6px;"><span class="btn-name">В бой</span><span class="btn-cost cst-en">⚡'+cst+'</span></button>';
+        h+='<button class="btn" onclick="bbu('+b.lv+')" style="margin-top:3px;"><span class="btn-name">Усиление</span><span class="btn-desc">+30% урон (ур.'+bossUpg['bs'+b.lv]+')</span><span class="btn-cost cst-dk">◆'+(3*b.lv)+'</span></button></div>';}}
+    pbo.innerHTML=h;
+}
+function bbu(lv){var cost=3*lv;if(dm>=cost){dm-=cost;bossUpg['bs'+lv]++;sb();rbo();ui();}}
+ca.addEventListener('click',function(e){
+    ia();
+    var bg=1+dr+di*3+qc*10;
+    if(drk.r2>0)bg*=(1+drk.r2*0.5);if(gul.gl2>0)bg*=(1+gul.gl2*1);if(sul.sh2>0)bg*=(1+sul.sh2*0.25);if(dul.du2>0)bg*=(1+dul.du2*0.5);
+    var gained=Math.floor(bg*bm);
+    var dgv=0,ggv=0,sgv=0,dug=0;
+    if(cl==='moon')dgv=0.03+re*0.01;if(cl==='star')ggv=0.01+be*0.003;
+    if(cl==='wormhole')sgv=0.03+sul.sh4*0.005;if(cl==='nexus'){dug=0.02;ggv=0.01;}
+    if(la>0&&tc%Math.max(1,120-la*5)===0)dgv+=0.05*la;
+    ctimer=2;combo++;if(combo>mcombo)mcombo=combo;
+    var cb=Math.floor(gained*(combo*0.003));gained+=cb;
+    var isCrit=Math.random()<cc;
+    if(isCrit){gained=Math.floor(gained*cm);sk();sf(e,'💥'+gained,'cc');ach._cc=(ach._cc||0)+1;}
+    else{sc();sf(e,'+'+gained,'ce');}
+    en+=gained;dm+=dgv;gl+=ggv;sh+=sgv;du+=dug;th+=gained;tc++;ripple(e);
+    addBPXP(1);
+    if(dgv>0)sf(e,'+'+dgv.toFixed(2),'cd');if(ggv>0)sf(e,'+'+ggv.toFixed(2),'cg');
+    if(en>=1000&&!mu){mu=true;mt.classList.remove('locked');drb.style.display='block';eb.textContent='🔓 Спутник!';eb.style.borderColor='rgba(96,165,250,0.4)';eb.style.color='#60a5fa';setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},3000);}
+    if(en>=5000&&!st2){st2=true;st.classList.remove('locked');grb.style.display='block';eb.textContent='🔓 Звезда!';eb.style.borderColor='rgba(96,165,250,0.4)';eb.style.color='#60a5fa';setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},3000);}
+    if(dg)ab();ui();rbo();
+});
+// ==================== БОЕВОЙ ПРОПУСК ====================
+var bpTiers=[
+    {xp:100,rw:function(){en+=2000;},desc:'2000 ⚡',prem:false},
+    {xp:250,rw:function(){dm+=10;},desc:'10 ◆',prem:false},
+    {xp:500,rw:function(){dn+=50;},desc:'50 💎',prem:false},
+    {xp:1000,rw:function(){en+=5000;dm+=20;},desc:'5000 ⚡ + 20 ◆',prem:false},
+    {xp:2000,rw:function(){gl+=5;},desc:'5 ★',prem:true},
+    {xp:3500,rw:function(){en+=10000;dn+=100;},desc:'10000 ⚡ + 100 💎',prem:true},
+    {xp:5000,rw:function(){sm+=0.1;},desc:'+10% пассив',prem:true},
+    {xp:7500,rw:function(){dn+=200;gl+=10;},desc:'200 💎 + 10 ★',prem:true},
+    {xp:10000,rw:function(){cc=Math.min(0.5,cc+0.1);},desc:'+10% крит',prem:true},
+    {xp:15000,rw:function(){en+=50000;dm+=100;gl+=50;dn+=500;},desc:'50000 ⚡ + 100 ◆ + 50 ★ + 500 💎',prem:true},
+];
+function addBPXP(amount){bpXP+=amount;while(bpLevel<bpTiers.length&&bpXP>=bpTiers[bpLevel].xp){var t=bpTiers[bpLevel];if(!t.prem||bpPremium){t.rw();eb.textContent='🎖 БП уровень '+(bpLevel+1)+': '+t.desc;eb.style.borderColor='rgba(251,191,36,0.4)';eb.style.color='#fbbf24';setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},3000);}bpLevel++;}ui();}
+function rbp(){
+    var h='<div class="section-title">🎖 Боевой пропуск</div>';
+    h+='<div class="bp-card"><div class="bp-tier">Уровень '+bpLevel+' / '+bpTiers.length+'</div>';
+    var nextXP=bpLevel<bpTiers.length?bpTiers[bpLevel].xp:bpTiers[bpTiers.length-1].xp;
+    var pct=Math.min(100,Math.floor(bpXP/nextXP*100));
+    h+='<div class="bp-progress"><div class="bp-fill" style="width:'+pct+'%"></div></div>';
+    h+='<div style="color:#94a3b8;font-size:11px;">'+bpXP+' / '+nextXP+' XP</div>';
+    if(!bpPremium)h+='<button class="btn" onclick="buyBP()" style="margin-top:8px;border-color:rgba(251,191,36,0.4);"><span class="btn-name">🌟 Премиум БП</span><span class="btn-cost cst-dn">399₽</span></button>';
+    else h+='<div style="color:#22c55e;font-size:12px;margin-top:6px;">✅ Премиум активирован!</div>';
+    h+='</div><div style="color:#94a3b8;font-size:10px;margin-top:6px;">Награды:</div>';
+    for(var i=0;i<bpTiers.length;i++){
+        var t=bpTiers[i],unlocked=i<bpLevel;
+        h+='<div style="padding:8px;margin:3px 0;border-radius:8px;font-size:11px;background:'+(unlocked?'rgba(34,197,94,0.1)':'rgba(255,255,255,0.02)')+';border:1px solid '+(unlocked?'rgba(34,197,94,0.3)':'rgba(255,255,255,0.05)')+';color:'+(unlocked?'#22c55e':'#64748b')+';">'+(unlocked?'✅':'🔒')+' Ур.'+(i+1)+': '+t.desc+(t.prem?' 🔒':t.prem?' 🔒':' 🆓')+'</div>';
+    }
+    pbp.innerHTML=h;
+}
+function buyBP(){
+    var url='https://yoomoney.ru/quickpay/confirm.xml?receiver='+YW+'&sum=399&label=bp_'+Date.now()+'&successURL='+encodeURIComponent(window.location.href.split('?')[0]+'?bp=1&secret='+DS)+'&quickpay-form=button&paymentType=AC';
+    window.open(url,'_blank');
+    localStorage.setItem('pendingBP','1');localStorage.setItem('pendingBPTime',Date.now());
+    eb.textContent='💳 Ожидание оплаты БП...';eb.style.borderColor='rgba(251,191,36,0.4)';eb.style.color='#fbbf24';
+    setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},5000);
+}
+
+// ==================== УЛУЧШЕНИЯ ====================
+function gc(b,c){return Math.floor(b*Math.pow(1.55,c));}
+var uds=[
+    {n:'Дрон-сборщик',d:'+1 к клику',c:10,co:function(){return dr;},b:function(){dr++;}},
+    {n:'Солнечная панель',d:'+0.5/сек',c:25,co:function(){return pa;},b:function(){pa++;}},
+    {n:'Гео-бур',d:'+3 к клику',c:80,co:function(){return di;},b:function(){di++;}},
+    {n:'Энерго-склад',d:'Пассив x2',c:200,co:function(){return stor;},b:function(){stor++;sm=1+stor;}},
+    {n:'Щит колонии',d:'Защита',c:150,co:function(){return sd;},b:function(){sd++;}},
+    {n:'Лаборатория',d:'+крит',c:500,co:function(){return la;},b:function(){la++;cc=Math.min(0.4,la*0.03);}},
+    {n:'Торговый дрон',d:'+5/сек',c:1000,co:function(){return td;},b:function(){td++;},req:function(){return mu;}},
+    {n:'Квантовое ядро',d:'x2 клик',c:5000,co:function(){return qc;},b:function(){qc++;},req:function(){return st2;}},
+    {n:'Генератор норы',d:'+50/сек',c:10000,co:function(){return wg;},b:function(){wg++;},req:function(){return wu;}},
+    {n:'Нексус-кристалл',d:'+0.3 ★/сек',c:25000,co:function(){return nc;},b:function(){nc++;},req:function(){return nu;}},
+];
+var gld=[
+    {n:'Благословение',d:'+20% пассив',c:5,co:function(){return gul.gl1;},b:function(){gul.gl1++;sm+=0.2;}},
+    {n:'Сияние',d:'+80% клик',c:10,co:function(){return gul.gl2;},b:function(){gul.gl2++;}},
+    {n:'Ореол',d:'+8% крит',c:25,co:function(){return gul.gl3;},b:function(){gul.gl3++;cc=Math.min(0.6,cc+0.08);}},
+    {n:'Нимб',d:'+1 ◆/событие',c:50,co:function(){return gul.gl4;},b:function(){gul.gl4++;}},
+    {n:'Апофеоз',d:'+0.5 ★/сек',c:100,co:function(){return gul.gl5;},b:function(){gul.gl5++;}},
+];
+var shd=[
+    {n:'Осколок скорости',d:'+8/сек',c:1,co:function(){return sul.sh1;},b:function(){sul.sh1++;}},
+    {n:'Осколок мощи',d:'+20% клик',c:3,co:function(){return sul.sh2;},b:function(){sul.sh2++;}},
+    {n:'Осколок удачи',d:'+4% крит',c:5,co:function(){return sul.sh3;},b:function(){sul.sh3++;cc=Math.min(0.7,cc+0.04);}},
+    {n:'Осколок изобилия',d:'+0.3 ◆/сек',c:10,co:function(){return sul.sh4;},b:function(){sul.sh4++;}},
+    {n:'Осколок вечности',d:'+0.05 ★/сек',c:25,co:function(){return sul.sh5;},b:function(){sul.sh5++;}},
+];
+var dud=[
+    {n:'Пыль скорости',d:'+40/сек',c:1,co:function(){return dul.du1;},b:function(){dul.du1++;}},
+    {n:'Пыль мощи',d:'+40% клик',c:3,co:function(){return dul.du2;},b:function(){dul.du2++;}},
+    {n:'Пыль удачи',d:'+6% крит',c:5,co:function(){return dul.du3;},b:function(){dul.du3++;cc=Math.min(0.8,cc+0.06);}},
+    {n:'Пыль изобилия',d:'+0.5 ◈/сек',c:10,co:function(){return dul.du4;},b:function(){dul.du4++;}},
+    {n:'Пыль вечности',d:'+0.1 ★/сек',c:25,co:function(){return dul.du5;},b:function(){dul.du5++;}},
+];
+function up(){
+    pi=pa*0.5*sm+td*5+wg*50+sul.sh1*8+dul.du1*40;
+    if(mu)dm+=(re*0.5+sul.sh4*0.3)/10;
+    if(st2)gl+=(be*0.1+gul.gl5*0.5+sul.sh5*0.05+dul.du5*0.1)/10;
+    if(wu)sh+=(0.03+dul.du4*0.5)/10;
+    if(nu)du+=(0.03)/10;if(nu)gl+=nc*0.3/10;
+}
+function rp(panel,defs,cur,cs,ccs,gcf){
+    var h='';
+    for(var i=0;i<defs.length;i++){var u=defs[i];if(u.req&&!u.req())continue;var cnt=gcf?gcf(i):u.co(),cost=gc(u.c,cnt);var can=false,val=0;if(cur==='en'){val=en;can=val>=cost;}else if(cur==='gl'){val=gl;can=val>=cost;}else if(cur==='sh'){val=sh;can=val>=cost;}else if(cur==='du'){val=du;can=val>=cost;}h+='<button class="btn" '+(can?'':'disabled')+' onclick="bfp(\''+cur+'\','+i+')"><span><span class="btn-name">'+u.n+'</span><span class="btn-desc">'+u.d+' ('+cnt+')</span></span><span class="btn-cost '+ccs+'">'+cs+cost+'</span></button>';}
+    if(cur==='en'&&en>=50000)h+='<button class="btn" onclick="pr()" style="border-color:rgba(251,191,36,0.4);"><span><span class="btn-name">🌌 Престиж</span><span class="btn-desc">+'+Math.floor(en/50000)+' ★</span></span><span class="btn-cost cst-gl">★'+Math.floor(en/50000)+'</span></button>';
+    panel.innerHTML=h;
+}
+function rap(){rp(pu,uds,'en','⚡','cst-en',function(i){return uds[i].co();});rp(pgl,gld,'gl','★','cst-gl',function(i){return gld[i].co();});rp(psh,shd,'sh','◈','cst-sh',function(i){return shd[i].co();});rp(pdu,dud,'du','✦','cst-du',function(i){return dud[i].co();});}
+function bfp(cur,i){ia();var defs,val,sv;if(cur==='en'){defs=uds;val=en;sv=function(v){en=v;};}else if(cur==='gl'){defs=gld;val=gl;sv=function(v){gl=v;};}else if(cur==='sh'){defs=shd;val=sh;sv=function(v){sh=v;};}else if(cur==='du'){defs=dud;val=du;sv=function(v){du=v;};}var u=defs[i],cnt=u.co?u.co():0,cost=gc(u.c,cnt);if(val>=cost){sv(val-cost);u.b();ub++;sb();ui();}}
+function pr(){if(en<50000)return;ia();var g=Math.floor(en/50000);gl+=g;ach._pc=(ach._pc||0)+1;en=0;dm=0;sh=0;du=0;dr=0;pa=0;di=0;stor=0;la=0;sd=0;td=0;qc=0;wg=0;nc=0;re=0;be=0;sm=1;cc=0;ub=0;mu=false;st2=false;wu=false;nu=false;mt.classList.add('locked');st.classList.add('locked');wt.classList.add('locked');nt.classList.add('locked');drb.style.display='none';grb.style.display='none';srb.style.display='none';dur.style.display='none';cl='planet';vis.className='visual-3d skin-'+csk;vis.textContent='🪐';var lbs=document.querySelectorAll('.loc-btn');for(var i=0;i<lbs.length;i++)lbs[i].classList.remove('active');document.querySelector('.loc-btn[data-loc="planet"]').classList.add('active');sub.textContent='Глава 1: Пробуждение';ui();}
+function rda(){
+    var ris=[{n:'Скорость',d:'+8% пассив',c:5,co:function(){return drk.r1;},b:function(){drk.r1++;sm+=0.08;}},{n:'Сила',d:'+40% клик',c:10,co:function(){return drk.r2;},b:function(){drk.r2++;}},{n:'Крит',d:'+4% крит',c:25,co:function(){return drk.r3;},b:function(){drk.r3++;cc=Math.min(0.5,cc+0.04);}},{n:'Изобилие',d:'x1.5 события',c:50,co:function(){return drk.r4;},b:function(){drk.r4++;}},{n:'Вечность',d:'+0.2 ★/сек',c:100,co:function(){return drk.r5;},b:function(){drk.r5++;}},{n:'Нора',d:'Червоточина',c:300,co:function(){return wu?1:0;},b:function(){if(!wu){wu=true;wt.classList.remove('locked');srb.style.display='block';}}},{n:'Нексус',d:'Нексус',c:1500,co:function(){return nu?1:0;},b:function(){if(!nu){nu=true;nt.classList.remove('locked');dur.style.display='block';}}},];
+    var h='<div class="section-title">⚫ Ритуалы</div>';
+    for(var i=0;i<ris.length;i++){var r=ris[i],cnt=r.co(),cost=gc(r.c,cnt);if(r.co()>=1&&i>=5)h+='<button class="btn" disabled><span><span class="btn-name">'+r.n+'</span><span class="btn-desc">КУПЛЕНО</span></span><span class="btn-cost cst-dk">✓</span></button>';else h+='<button class="btn" '+(dm>=cost?'':'disabled')+' onclick="bda('+i+')"><span><span class="btn-name">Ритуал '+r.n+'</span><span class="btn-desc">'+r.d+' ('+cnt+')</span></span><span class="btn-cost cst-dk">◆'+cost+'</span></button>';}
+    pda.innerHTML=h;
+}
+function bda(i){ia();var ris=[{c:5,co:function(){return drk.r1;},b:function(){drk.r1++;sm+=0.08;}},{c:10,co:function(){return drk.r2;},b:function(){drk.r2++;}},{c:25,co:function(){return drk.r3;},b:function(){drk.r3++;cc=Math.min(0.5,cc+0.04);}},{c:50,co:function(){return drk.r4;},b:function(){drk.r4++;}},{c:100,co:function(){return drk.r5;},b:function(){drk.r5++;}},{c:300,co:function(){return wu?1:0;},b:function(){if(!wu){wu=true;wt.classList.remove('locked');srb.style.display='block';}}},{c:1500,co:function(){return nu?1:0;},b:function(){if(!nu){nu=true;nt.classList.remove('locked');dur.style.display='block';}}},];var r=ris[i],cnt=r.co(),cost=gc(r.c,cnt);if(dm>=cost&&(i<5||cnt<1)){dm-=cost;r.b();ub++;sb();ui();}}
+function rdo(){
+    var its=[{n:'Бустер x2 (15с)',d:'Удвоение',c:15,b:function(){bm=2;bt=15;}},{n:'Автокликер (20с)',d:'+3 кл/сек',c:40,b:function(){auto=true;at=20;}},{n:'Золотой дождь',d:'+500⚡+5◆+1★',c:80,b:function(){en+=500;dm+=5;gl+=1;}},{n:'Вечный буст',d:'+3% пассив',c:300,b:function(){sm+=0.03;}},{n:'Крит-модуль',d:'+3% крит',c:800,b:function(){cc=Math.min(0.6,cc+0.03);}},];
+    var h='<div class="section-title">💎 Магазин ('+Math.floor(dn)+')</div>';
+    h+='<button class="btn" onclick="bdR(100,99)"><span class="btn-name">💎 100</span><span class="btn-cost cst-dn">99₽</span></button>';
+    h+='<button class="btn" onclick="bdR(500,399)"><span class="btn-name">💎 500</span><span class="btn-cost cst-dn">399₽</span></button>';
+    h+='<button class="btn" onclick="bdR(1200,799)"><span class="btn-name">💎 1200</span><span class="btn-cost cst-dn">799₽</span></button>';
+    h+='<div style="color:#94a3b8;font-size:10px;margin:8px 0;">― Товары ―</div>';
+    for(var i=0;i<its.length;i++)h+='<button class="btn" '+(dn>=its[i].c?'':'disabled')+' onclick="bdo('+i+')"><span><span class="btn-name">'+its[i].n+'</span><span class="btn-desc">'+its[i].d+'</span></span><span class="btn-cost cst-dn">💎'+its[i].c+'</span></button>';
+    pdo.innerHTML=h;
+}
+function bdo(i){var its=[{c:15,b:function(){bm=2;bt=15;}},{c:40,b:function(){auto=true;at=20;}},{c:80,b:function(){en+=500;dm+=5;gl+=1;}},{c:300,b:function(){sm+=0.03;}},{c:800,b:function(){cc=Math.min(0.6,cc+0.03);}},];if(dn>=its[i].c){dn-=its[i].c;its[i].b();sb();ui();}}
+function bdR(amount,price){var url='https://yoomoney.ru/quickpay/confirm.xml?receiver='+YW+'&sum='+price+'&label=donate_'+amount+'_'+Date.now()+'&successURL='+encodeURIComponent(window.location.href.split('?')[0]+'?paid='+amount+'&secret='+DS)+'&quickpay-form=button&paymentType=AC';window.open(url,'_blank');localStorage.setItem('pendingDonate',amount);localStorage.setItem('pendingTime',Date.now());eb.textContent='💳 Ожидание...';eb.style.borderColor='rgba(244,114,182,0.4)';eb.style.color='#f472b6';setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},5000);}
+var sks=[{id:'default',n:'Стандарт',ico:'🪐',c:0,cls:'skin-default'},{id:'neon',n:'Неон',ico:'💗',c:80,cls:'skin-neon'},{id:'gold',n:'Золото',ico:'🌟',c:150,cls:'skin-gold'},{id:'cosmic',n:'Космос',ico:'🌌',c:300,cls:'skin-cosmic'},{id:'fire',n:'Огонь',ico:'🔥',c:500,cls:'skin-fire'},{id:'ice',n:'Лёд',ico:'❄️',c:600,cls:'skin-ice'},{id:'void',n:'Бездна',ico:'🕳️',c:800,cls:'skin-void'},{id:'rainbow',n:'Радуга',ico:'🌈',c:1200,cls:'skin-rainbow'},{id:'galaxy',n:'Галактика',ico:'🌠',c:2000,cls:'skin-galaxy'},];
+function rsk(){var h='<div class="section-title">🎨 Скины</div><div style="display:flex;gap:8px;flex-wrap:wrap;">';for(var i=0;i<sks.length;i++){var s=sks[i],own=osk.indexOf(s.id)>=0,act=s.id===csk;h+='<div style="padding:10px 12px;border-radius:10px;font-size:12px;cursor:pointer;border:2px solid '+(act?'#60a5fa':'rgba(255,255,255,0.15)')+';background:'+(act?'rgba(96,165,250,0.15)':'rgba(255,255,255,0.05)')+';color:'+(act?'#60a5fa':'#94a3b8')+';opacity:'+(own?'1':'0.5')+';" onclick="'+(own?'esk(\''+s.id+'\')':'bsk(\''+s.id+'\')')+'">'+s.ico+'<br>'+s.n+'<br><small>'+(own?(act?'Активен':'Экип.'):'💎'+s.c)+'</small></div>';}h+='</div>';psk.innerHTML=h;}
+function esk(id){csk=id;vis.className='visual-3d '+sks.find(function(s){return s.id===id;}).cls;rsk();ui();}
+function bsk(id){var sk=sks.find(function(s){return s.id===id;});if(dn>=sk.c){dn-=sk.c;osk.push(id);sb();rsk();ui();}}
+function ui(){
+    ed.textContent=Math.floor(en);dd.textContent=dm.toFixed(1);gd.textContent=gl.toFixed(1);
+    dod.textContent=Math.floor(dn);srd.textContent=sh.toFixed(1);dud.textContent=du.toFixed(1);
+    if(mu)drb.style.display='block';if(gl>0||st2||nu)grb.style.display='block';
+    if(wu)srb.style.display='block';if(nu)dur.style.display='block';
+    rap();var ap=document.querySelector('.panel.active');
+    if(ap){if(ap===pda)rda();if(ap===pbo)rbo();if(ap===pbp)rbp();if(ap===pdo)rdo();if(ap===psk)rsk();}sv();
+}
+function sv(){
+    var d={en:en,dm:dm,gl:gl,dn:dn,sh:sh,du:du,th:th,tc:tc,ub:ub,es:es,dr:dr,pa:pa,di:di,stor:stor,la:la,sd:sd,td:td,qc:qc,wg:wg,nc:nc,gul:gul,sul:sul,dul:dul,sm:sm,cc:cc,mu:mu,st2:st2,wu:wu,nu:nu,ach:ach,drk:drk,re:re,be:be,et:et,mcombo:mcombo,csk:csk,osk:osk,bossUpg:bossUpg,bpLevel:bpLevel,bpXP:bpXP,bpPremium:bpPremium,lt:Date.now()};
+    localStorage.setItem('colV8',JSON.stringify(d));
+}
+function ld(){
+    var r=localStorage.getItem('colV8');if(!r)return;var d=JSON.parse(r);
+    en=d.en||0;dm=d.dm||0;gl=d.gl||0;dn=d.dn||0;sh=d.sh||0;du=d.du||0;th=d.th||0;tc=d.tc||0;ub=d.ub||0;es=d.es||0;
+    dr=d.dr||0;pa=d.pa||0;di=d.di||0;stor=d.stor||0;la=d.la||0;sd=d.sd||0;td=d.td||0;qc=d.qc||0;wg=d.wg||0;nc=d.nc||0;
+    gul=d.gul||{gl1:0,gl2:0,gl3:0,gl4:0,gl5:0};sul=d.sul||{sh1:0,sh2:0,sh3:0,sh4:0,sh5:0};dul=d.dul||{du1:0,du2:0,du3:0,du4:0,du5:0};
+    sm=d.sm||1;cc=d.cc||0;mu=d.mu||false;st2=d.st2||false;wu=d.wu||false;nu=d.nu||false;
+    ach=d.ach||{};drk=d.drk||{r1:0,r2:0,r3:0,r4:0,r5:0};re=d.re||0;be=d.be||0;et=d.et||50;
+    mcombo=d.mcombo||0;csk=d.csk||'default';osk=d.osk||['default'];bossUpg=d.bossUpg||{bs1:0,bs2:0,bs3:0,bs4:0,bs5:0};
+    bpLevel=d.bpLevel||0;bpXP=d.bpXP||0;bpPremium=d.bpPremium||false;
+    vis.className='visual-3d '+(sks.find(function(s){return s.id===csk;})||sks[0]).cls;
+    var off=(Date.now()-(d.lt||Date.now()))/1000;if(off>10){up();var og=Math.floor(off*pi*0.25);en+=og;th+=og;}
+    if(mu){mt.classList.remove('locked');drb.style.display='block';}
+    if(st2){st.classList.remove('locked');grb.style.display='block';}
+    if(wu){wt.classList.remove('locked');srb.style.display='block';}
+    if(nu){nt.classList.remove('locked');dur.style.display='block';grb.style.display='block';}
+    if(gl>0)grb.style.display='block';
+    checkPayments();
+}
+function checkPayments(){
+    var params=new URLSearchParams(window.location.search);
+    var paid=params.get('paid'),secret=params.get('secret'),bp=params.get('bp');
+    if(paid&&secret===DS){var amount=parseInt(paid);dn+=amount;localStorage.removeItem('pendingDonate');localStorage.removeItem('pendingTime');window.history.replaceState({},document.title,window.location.pathname);eb.textContent='✅ +'+amount+' 💎!';eb.style.borderColor='rgba(34,197,94,0.4)';eb.style.color='#22c55e';setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},4000);}
+    if(bp&&secret===DS){bpPremium=true;localStorage.removeItem('pendingBP');localStorage.removeItem('pendingBPTime');window.history.replaceState({},document.title,window.location.pathname);eb.textContent='🌟 Боевой пропуск активирован!';eb.style.borderColor='rgba(251,191,36,0.4)';eb.style.color='#fbbf24';setTimeout(function(){eb.textContent='▸ Сканирование...';eb.style.borderColor='rgba(255,255,255,0.1)';eb.style.color='#cbd5e1';},4000);}
+    var pa=localStorage.getItem('pendingDonate'),pt=localStorage.getItem('pendingTime');if(pa&&pt&&Date.now()-parseInt(pt)>600000){localStorage.removeItem('pendingDonate');localStorage.removeItem('pendingTime');}
+    var pba=localStorage.getItem('pendingBP'),pbt=localStorage.getItem('pendingBPTime');if(pba&&pbt&&Date.now()-parseInt(pbt)>600000){localStorage.removeItem('pendingBP');localStorage.removeItem('pendingBPTime');}
+}
+var lbs=document.querySelectorAll('.loc-btn');
+for(var i=0;i<lbs.length;i++){lbs[i].addEventListener('click',function(){if(this.classList.contains('locked'))return;for(var j=0;j<lbs.length;j++)lbs[j].classList.remove('active');this.classList.add('active');cl=this.dataset.loc;var ic={planet:'🪐',moon:'🌑',star:'⭐',wormhole:'🌀',nexus:'💠'};vis.textContent=ic[cl];});}
+var tbs=document.querySelectorAll('#mtabs .tab');
+for(var i=0;i<tbs.length;i++){tbs[i].addEventListener('click',function(){for(var j=0;j<tbs.length;j++)tbs[j].classList.remove('active');this.classList.add('active');var pns=document.querySelectorAll('.panel');for(var j=0;j<pns.length;j++)pns[j].classList.remove('active');var pid='panel'+this.dataset.tab.charAt(0).toUpperCase()+this.dataset.tab.slice(1);var pnl=document.getElementById(pid);if(pnl)pnl.classList.add('active');if(this.dataset.tab==='dark')rda();if(this.dataset.tab==='boss')rbo();if(this.dataset.tab==='battlepass')rbp();if(this.dataset.tab==='donate')rdo();if(this.dataset.tab==='skins')rsk();});}
+document.getElementById('rb').addEventListener('click',function(){if(confirm('Сброс?')){localStorage.removeItem('colV8');location.reload();}});
+setInterval(function(){up();if(pi>0){en+=pi;th+=pi;}if(bt>0){bt--;if(bt<=0)bm=1;}if(auto&&at>0){en+=3*bm;th+=3*bm;tc++;at--;if(at<=0)auto=false;}if(ctimer>0){ctimer--;if(ctimer<=0)combo=0;}et--;if(et<=0&&!ea){te();et=35+Math.floor(Math.random()*60);}if(Math.random()<0.003&&!ga)sga();ui();},1000);
+ld();up();rap();rbo();rbp();ui();
+</script>
+</body>
+</html>
